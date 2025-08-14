@@ -15,13 +15,13 @@
 
 int main(void)
 {
-    extern void cdc_acm_init(uint8_t busid, uintptr_t reg_base);
-    cdc_acm_init(0, USB_OTG_HS_PERIPH_BASE);
+    extern void msc_ram_init(uint8_t busid, uintptr_t reg_base);
+    msc_ram_init(0, USB_OTG_HS_PERIPH_BASE);
 
     while(1)
     {
-        extern void cdc_acm_data_send_with_dtr_test(uint8_t busid);
-        cdc_acm_data_send_with_dtr_test(0);
+//        extern void cdc_acm_data_send_with_dtr_test(uint8_t busid);
+//        cdc_acm_data_send_with_dtr_test(0);
         rt_thread_mdelay(500);
     }
     return RT_EOK;
