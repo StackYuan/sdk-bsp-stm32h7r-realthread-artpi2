@@ -8,8 +8,8 @@
  * 2012-01-15     weety         first version
  */
 
-#ifndef __SDIO_H__
-#define __SDIO_H__
+#ifndef __DEV_SDIO_H__
+#define __DEV_SDIO_H__
 
 #include <rtthread.h>
 #include <drivers/mmcsd_host.h>

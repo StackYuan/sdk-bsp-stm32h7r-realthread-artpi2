@@ -110,9 +110,9 @@ extern "C" {
 #endif /* RT_USING_PHY */
 
 #ifdef RT_USING_SDIO
-#include "drivers/mmcsd_core.h"
-#include "drivers/sd.h"
-#include "drivers/sdio.h"
+#include "drivers/dev_mmcsd_core.h"
+#include "drivers/dev_sd.h"
+#include "drivers/dev_sdio.h"
 #endif /* RT_USING_SDIO */
 
 
