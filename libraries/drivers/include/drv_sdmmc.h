@@ -63,7 +63,7 @@ typedef rt_uint32_t (*sdio_clk_get)(void);
 
 struct stm32_sdio_des
 {
-    SD_HandleTypeDef hw_sdio;
+    MMC_HandleTypeDef hw_sdio;
     sdio_clk_get clk_get;
 };
 

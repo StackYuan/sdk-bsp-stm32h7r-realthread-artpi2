@@ -6,6 +6,9 @@
 #include "usbd_core.h"
 #include "usbd_msc.h"
 
+#define RT_CHERRYUSB_DEVICE_TEMPLATE_MSC_BLKDEV
+#define PKG_CHERRYUSB_DEVICE_TEMPLATE_MSC_BLKDEV
+
 #define MSC_IN_EP  0x81
 #define MSC_OUT_EP 0x02
 
@@ -231,7 +234,7 @@ int usbd_msc_sector_write(uint8_t busid, uint8_t lun, uint32_t sector, uint8_t *
 #endif
 
 #ifndef CONFIG_USBDEV_MSC_BLOCK_DEV_NAME
-#define CONFIG_USBDEV_MSC_BLOCK_DEV_NAME "sd0"
+#define CONFIG_USBDEV_MSC_BLOCK_DEV_NAME "sd"
 #endif
 
 static rt_device_t blk_dev = RT_NULL;
@@ -243,6 +246,7 @@ void usbd_msc_get_cap(uint8_t busid, uint8_t lun, uint32_t *block_num, uint32_t 
 
     *block_num = geometry.sector_count;
     *block_size = geometry.bytes_per_sector;
+    rt_kprintf("get cap blksz:%d, blknum:%d.\n", *block_size ,*block_num);
 }
 
 int usbd_msc_sector_read(uint8_t busid, uint8_t lun, uint32_t sector, uint8_t *buffer, uint32_t length)

@@ -150,7 +150,7 @@ static void rthw_sdio_wait_completed(struct rthw_sdio *sdio)
     rt_uint32_t status;
     struct rt_mmcsd_cmd *cmd = sdio->pkg->cmd;
     struct rt_mmcsd_data *data = cmd->data;
-    SD_TypeDef *hsd = sdio->sdio_des.hw_sdio.Instance;
+    MMC_TypeDef *hsd = sdio->sdio_des.hw_sdio.Instance;
 
     if (rt_event_recv(&sdio->event, 0xffffffff, RT_EVENT_FLAG_OR | RT_EVENT_FLAG_CLEAR,
                       rt_tick_from_millisecond(5000), &status) != RT_EOK)
@@ -211,12 +211,12 @@ static void rthw_sdio_wait_completed(struct rthw_sdio *sdio)
     {
         LOG_D("err:0x%08x, %s%s%s%s%s%s%s cmd:%d arg:0x%08x rw:%c len:%d blksize:%d",
               status,
-              status & SDMMC_STA_CCRCFAIL  ? "CCRCFAIL "    : "",
-              status & SDMMC_STA_DCRCFAIL  ? "DCRCFAIL "    : "",
-              status & SDMMC_STA_CTIMEOUT  ? "CTIMEOUT "    : "",
-              status & SDMMC_STA_DTIMEOUT  ? "DTIMEOUT "    : "",
-              status & SDMMC_STA_TXUNDERR  ? "TXUNDERR "    : "",
-              status & SDMMC_STA_RXOVERR   ? "RXOVERR "     : "",
+              status & SDMMC_IT_CCRCFAIL  ? "CCRCFAIL "    : "",
+              status & SDMMC_IT_DCRCFAIL  ? "DCRCFAIL "    : "",
+              status & SDMMC_IT_CTIMEOUT  ? "CTIMEOUT "    : "",
+              status & SDMMC_IT_DTIMEOUT  ? "DTIMEOUT "    : "",
+              status & SDMMC_IT_TXUNDERR  ? "TXUNDERR "    : "",
+              status & SDMMC_IT_RXOVERR   ? "RXOVERR "     : "",
               status == 0                   ? "NULL"         : "",
               cmd->cmd_code,
               cmd->arg,
@@ -237,7 +237,7 @@ static void rthw_sdio_send_command(struct rthw_sdio *sdio, struct sdio_pkg *pkg)
 {
     struct rt_mmcsd_cmd *cmd = pkg->cmd;
     struct rt_mmcsd_data *data = cmd->data;
-    SD_TypeDef *hsd = sdio->sdio_des.hw_sdio.Instance;
+    MMC_TypeDef *hsd = sdio->sdio_des.hw_sdio.Instance;
     rt_uint32_t reg_cmd;
 
     rt_event_control(&sdio->event, RT_IPC_CMD_RESET, RT_NULL);
@@ -262,7 +262,7 @@ static void rthw_sdio_send_command(struct rthw_sdio *sdio, struct sdio_pkg *pkg)
          );
 
     /* open irq */
-    __HAL_SD_ENABLE_IT(&sdio->sdio_des.hw_sdio, SDIO_MASKR_ALL);
+    __HAL_MMC_ENABLE_IT(&sdio->sdio_des.hw_sdio, SDIO_MASKR_ALL);
     reg_cmd = cmd->cmd_code | SDMMC_CMD_CPSMEN;
 
     /* data pre configuration */
@@ -278,11 +278,10 @@ static void rthw_sdio_send_command(struct rthw_sdio *sdio, struct sdio_pkg *pkg)
         }
 
         reg_cmd |= SDMMC_CMD_CMDTRANS;
-        __HAL_SD_DISABLE_IT(&sdio->sdio_des.hw_sdio, SDMMC_MASK_CMDRENDIE | SDMMC_MASK_CMDSENTIE);
+        __HAL_MMC_DISABLE_IT(&sdio->sdio_des.hw_sdio, SDMMC_MASK_CMDRENDIE | SDMMC_MASK_CMDSENTIE);
         hsd->DTIMER = HW_SDIO_DATATIMEOUT;
         hsd->DLEN = data->blks * data->blksize;
-        hsd->DCTRL = (get_order(data->blksize) << 4) | (data->flags & DATA_DIR_READ ? SDMMC_DCTRL_DTDIR : 0) | \
-                                                        (data->flags & DATA_STREAM ? SDMMC_DCTRL_DTMODE_0 : 0);
+        hsd->DCTRL = (get_order(data->blksize) << 4) | (data->flags & DATA_DIR_READ ? SDMMC_DCTRL_DTDIR : 0);
         hsd->IDMABASER = (rt_uint32_t)sdio->cache_buf;
         hsd->IDMACTRL = SDMMC_IDMA_IDMAEN;
     }
@@ -383,7 +382,7 @@ static void rthw_sdio_iocfg(struct rt_mmcsd_host *host, struct rt_mmcsd_io_cfg *
 {
     rt_uint32_t clk = io_cfg->clock;
     struct rthw_sdio *sdio = host->private_data;
-    SD_HandleTypeDef *hsd = &sdio->sdio_des.hw_sdio;
+    MMC_HandleTypeDef *hsd = &sdio->sdio_des.hw_sdio;
     SDMMC_InitTypeDef Init = {0};
     rt_uint32_t sdmmc_clk  = sdio->sdio_des.clk_get();
 
@@ -402,7 +401,7 @@ static void rthw_sdio_iocfg(struct rt_mmcsd_host *host, struct rt_mmcsd_io_cfg *
         clk = sdmmc_clk;
     }
 
-    LOG_D("clk:%dK width:%s%s%s power:%s%s%s",
+    LOG_W("clk:%dK width:%s%s%s power:%s%s%s",
           clk / 1000,
           io_cfg->bus_width == MMCSD_BUS_WIDTH_8 ? "8" : "",
           io_cfg->bus_width == MMCSD_BUS_WIDTH_4 ? "4" : "",
@@ -532,12 +531,12 @@ void rthw_sdio_irq_update(struct rt_mmcsd_host *host, rt_int32_t enable)
     if (enable)
     {
         LOG_D("enable sdio irq");
-        __HAL_SD_ENABLE_IT(&sdio->sdio_des.hw_sdio, SDMMC_IT_SDIOIT);
+        __HAL_MMC_ENABLE_IT(&sdio->sdio_des.hw_sdio, SDMMC_IT_SDIOIT);
     }
     else
     {
         LOG_D("disable sdio irq");
-        __HAL_SD_ENABLE_IT(&sdio->sdio_des.hw_sdio, SDMMC_IT_SDIOIT);
+        __HAL_MMC_ENABLE_IT(&sdio->sdio_des.hw_sdio, SDMMC_IT_SDIOIT);
     }
 }
 
@@ -563,7 +562,7 @@ void rthw_sdio_irq_process(struct rt_mmcsd_host *host)
     rt_uint32_t intstatus = sdio->sdio_des.hw_sdio.Instance->STA;
 
     /* clear irq flag*/
-    __HAL_SD_CLEAR_FLAG(&sdio->sdio_des.hw_sdio, intstatus);
+    __HAL_MMC_CLEAR_FLAG(&sdio->sdio_des.hw_sdio, intstatus);
     rt_event_send(&sdio->event, intstatus);
 }
 
@@ -692,7 +691,7 @@ int rt_hw_sdio_init(void)
     struct stm32_sdio_des sdio_des1 = {0};
     sdio_des1.hw_sdio.Instance = SDMMC1;
 
-    HAL_SD_MspInit(&sdio_des1.hw_sdio);
+    HAL_MMC_MspInit(&sdio_des1.hw_sdio);
     HAL_NVIC_SetPriority(SDMMC1_IRQn, 2, 0);
     HAL_NVIC_EnableIRQ(SDMMC1_IRQn);
 

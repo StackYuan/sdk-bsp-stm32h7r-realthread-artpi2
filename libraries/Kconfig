@@ -120,6 +120,14 @@ menu "Onboard Peripheral Drivers"
                 select BSP_USING_SDIO1
                 select RT_USING_DFS_ELMFAT
                 default n
+
+            config BSP_USING_EMMC_FS
+                bool "Enable EMMC filesystem"
+                select BSP_USING_EMMC
+                select BSP_USING_SDMMC1
+                select RT_USING_DFS_ELMFAT
+                default n
+
             config BSP_USING_SPI_FLASH_FS
                 bool "Enable SPI FLASH filesystem"
                 select BSP_USING_SPI_FLASH
@@ -278,6 +286,19 @@ menu "On-chip Peripheral"
                 default n
         endif
 
+    menuconfig BSP_USING_EMMC
+        bool "Enable SDMMC"
+        default n
+        select RT_USING_SDIO
+        if BSP_USING_EMMC
+            config BSP_USING_SDMMC1
+                bool "Enable SDMMC1 module"
+                default n
+            config BSP_USING_SDMMC2
+                bool "Enable SDMMC2 module"
+                default n
+        endif
+    
     config BSP_USING_PSRAM
         bool "Enable PSRAM"
         default n
